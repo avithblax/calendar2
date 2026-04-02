@@ -1,0 +1,242 @@
+﻿<!DOCTYPE html> <!-- Document type declaration, sets HTML5 mode -->
+<html lang="en"> <!-- Root element with language attribute -->
+<head> <!-- Metadata and styles/scripts start -->
+  <meta charset="UTF-8" /> <!-- Character set UTF-8 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" /> <!-- Responsive scaling for mobile -->
+  <title>Interactive Calendar</title> <!-- Page title -->
+  <style> <!-- Inline stylesheet begins -->
+    :root { /* CSS root custom properties */
+      --bg: #f8fafc; /* background base color */
+      --card: #ffffff; /* card background */
+      --text: #0f172a; /* primary text color */
+      --muted: #475569; /* secondary text color */
+      --accent: #2563eb; /* accent color */
+      --accent-soft: #dbeafe; /* pastel accent for hover */
+      --border: #e2e8f0; /* border tone */
+      --shadow: 0 12px 28px rgba(15, 23, 42, 0.12); /* drop shadow */
+    }
+
+    * { box-sizing: border-box; } /* consistent box-sizing on all elements */
+    body { /* body layout styles */
+      margin: 0; /* remove default margin */
+      font-family: Inter, "Segoe UI", Roboto, sans-serif; /* font stack */
+      background: linear-gradient(135deg, #e2e8f0 0%, #f8fafc 100%); /* background gradient */
+      color: var(--text); /* text color from variable */
+      min-height: 100vh; /* full viewport height */
+      display: flex; /* flex for centering */
+      align-items: center; /* vertical center */
+      justify-content: center; /* horizontal center */
+      padding: 24px; /* outer padding */
+    }
+
+    .calendar-card { /* main card container */
+      background: var(--card); /* card color */
+      border-radius: 18px; /* round corners */
+      border: 1px solid var(--border); /* border */
+      box-shadow: var(--shadow); /* shadow effect */
+      width: min(380px, 100%); /* responsive width */
+      overflow: hidden; /* clip overflow */
+    }
+
+    .calendar-header { /* header row */
+      padding: 16px 18px; /* spacing */
+      display: flex; /* horizontal layout */
+      align-items: center; /* vertical align */
+      justify-content: space-between; /* space between children */
+      border-bottom: 1px solid var(--border); /* separator */
+    }
+
+    .calendar-header h2 { /* month title */
+      margin: 0; /* reset margin */
+      font-size: 1.1rem; /* font size */
+      letter-spacing: .02em; /* letter spacing */
+    }
+
+    .month-controls button { /* nav buttons */
+      background: none; /* transparent */
+      border: 1px solid var(--border); /* border */
+      border-radius: 8px; /* rounded */
+      color: var(--muted); /* muted text */
+      width: 36px; /* size */
+      height: 36px; /* size */
+      cursor: pointer; /* pointer cursor */
+      transition: border-color .2s ease, color .2s ease; /* hover transition */
+    }
+
+    .month-controls button:hover { /* hover style */
+      border-color: var(--accent); /* accent border */
+      color: var(--accent); /* accent text */
+    }
+
+    .calendar-grid { /* grid container */
+      display: grid; /* css grid */
+      grid-template-columns: repeat(7, 1fr); /* 7 columns */
+      gap: 2px; /* gap between cells */
+      padding: 12px; /* internal padding */
+      background: #f8fafc; /* grid bg */
+    }
+
+    .day-name,
+    .day-cell { /* weekday and date cells */
+      width: 100%; /* full width cell */
+      height: 46px; /* fixed height */
+      display: flex; /* flex centering */
+      align-items: center; /* vertical center */
+      justify-content: center; /* horizontal center */
+      font-size: .88rem; /* text size */
+      border-radius: 8px; /* rounded corners */
+      user-select: none; /* disable text selection */
+    }
+
+    .day-name { /* weekday header style */
+      font-weight: 700; /* bold */
+      color: var(--muted); /* muted color */
+    }
+
+    .day-cell { /* regular day style */
+      background: #fff; /* white background */
+      border: 1px solid #e5e7eb; /* subtle border */
+      cursor: pointer; /* pointer icon */
+      transition: transform .1s ease, background .2s ease, border-color .2s ease; /* hover animation */
+      color: #0f172a; /* text color */
+    }
+
+    .day-cell.disabled { /* disabled cell style */
+      opacity: 0.38; /* faded */
+      cursor: default; /* default cursor */
+      background: #f8fafc; /* muted bg */
+      border-color: #f1f5f9; /* light border */
+    }
+
+    .day-cell:hover:not(.disabled){ /* hover for enabled cells */
+      transform: translateY(-1px); /* lift effect */
+      border-color: var(--accent-soft); /* accent border */
+      background: var(--accent-soft); /* accent bg */
+    }
+
+    .day-cell.active { /* selected or today cell */
+      background: var(--accent); /* accent bg */
+      color: white; /* white text */
+      font-weight: 700; /* bold */
+      border-color: var(--accent); /* same border */
+    }
+
+    .info { /* footer text info */
+      padding: 14px 16px; /* spacing */
+      border-top: 1px solid var(--border); /* top border */
+      font-size: .92rem; /* font size */
+      color: var(--muted); /* muted color */
+      text-align: center; /* center text */
+      background: #f8fafc; /* bg */
+    }
+
+    @media (max-width: 440px) { /* mobile tweaks */
+      .calendar-card { width: 100%; } /* full width on small screens */
+      .calendar-header { padding: 12px; } /* reduced padding */
+      .calendar-grid { padding: 10px; } /* reduced padding */
+      .day-name, .day-cell { height: 42px; font-size: .78rem; } /* smaller cell size */
+    }
+  </style> <!-- end inline CSS -->
+</head> <!-- end head -->
+<body> <!-- body starts -->
+  <article class="calendar-card" role="application" aria-label="Calendar"> <!-- semantic section -->
+    <header class="calendar-header"> <!-- month navigation header -->
+      <button id="prevBtn" aria-label="Previous month">◀</button> <!-- previous month button -->
+      <h2 id="monthDisplay">April 2026</h2> <!-- month label -->
+      <button id="nextBtn" aria-label="Next month">▶</button> <!-- next month button -->
+    </header>
+
+    <section class="calendar-grid" id="calendarGrid" aria-live="polite"></section> <!-- date grid -->
+
+    <p class="info" id="selectedInfo">Select a date to see details.</p> <!-- selected date details -->
+  </article>
+
+  <script> <!-- JavaScript starts -->
+    const monthDisplay = document.getElementById('monthDisplay'); // month title element
+    const calendarGrid = document.getElementById('calendarGrid'); // grid container element
+    const selectedInfo = document.getElementById('selectedInfo'); // info text element
+    const prevBtn = document.getElementById('prevBtn'); // previous month button
+    const nextBtn = document.getElementById('nextBtn'); // next month button
+
+    const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']; // weekday labels
+
+    let currentDate = new Date(); // date state var set to now
+
+    function buildCalendar(date) { // renders calendar for given date
+      calendarGrid.innerHTML = ''; // clear previous cells
+      const year = date.getFullYear(); // current year
+      const month = date.getMonth(); // current month (0-11)
+
+      const monthString = date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }); // readable month text
+      monthDisplay.textContent = monthString; // set header text
+
+      for (const dn of dayNames) { // render weekdays header
+        const dayNameDiv = document.createElement('div'); // create day header cell
+        dayNameDiv.className = 'day-name'; // add class
+        dayNameDiv.textContent = dn; // set label
+        calendarGrid.appendChild(dayNameDiv); // append to grid
+      }
+
+      const firstOfMonth = new Date(year, month, 1); // first of month date
+      const startDay = firstOfMonth.getDay(); // weekday index of first day
+
+      const daysInMonth = new Date(year, month + 1, 0).getDate(); // total days this month
+      const daysInPrevMonth = new Date(year, month, 0).getDate(); // total days prev month
+
+      for (let i = 0; i < startDay; i++) { // add leading empty cells
+        const blank = document.createElement('div'); // create cell
+        blank.className = 'day-cell disabled'; // disabled style
+        blank.textContent = daysInPrevMonth - startDay + i + 1; // label previous month day
+        calendarGrid.appendChild(blank); // insert
+      }
+
+      const today = new Date(); // current day for today highlight
+      for (let d = 1; d <= daysInMonth; d++) { // loop month days
+        const cell = document.createElement('div'); // create day cell
+        cell.className = 'day-cell'; // day style
+        cell.textContent = d; // set day number
+        const cellDate = new Date(year, month, d); // full cell date
+
+        if ( // check if this cell is today
+          cellDate.getFullYear() === today.getFullYear() &&
+          cellDate.getMonth() === today.getMonth() &&
+          cellDate.getDate() === today.getDate()
+        ) {
+          cell.classList.add('active'); // highlight today
+          selectedInfo.textContent = `Today is ${cellDate.toDateString()}`; // show today text
+        }
+
+        cell.addEventListener('click', () => { // day click handler
+          if (cell.classList.contains('disabled')) return; // ignore disabled day
+          document.querySelectorAll('.day-cell').forEach((el) => el.classList.remove('active')); // clear active
+          cell.classList.add('active'); // set active on clicked day
+          selectedInfo.textContent = `Selected date: ${cellDate.toDateString()}`; // update info
+        });
+
+        calendarGrid.appendChild(cell); // insert day cell
+      }
+
+      const totalCells = startDay + daysInMonth; // total filled cells so far
+      const trailingCount = (7 - (totalCells % 7)) % 7; // fill to full week
+      for (let i = 1; i <= trailingCount; i++) { // trailing cells
+        const blank = document.createElement('div'); // create cell
+        blank.className = 'day-cell disabled'; // disabled style
+        blank.textContent = i; // next month day number
+        calendarGrid.appendChild(blank); // append
+      }
+    }
+
+    prevBtn.addEventListener('click', () => { // previous month button click
+      currentDate.setMonth(currentDate.getMonth() - 1); // move month back
+      buildCalendar(currentDate); // re-render
+    });
+
+    nextBtn.addEventListener('click', () => { // next month button click
+      currentDate.setMonth(currentDate.getMonth() + 1); // move month forward
+      buildCalendar(currentDate); // re-render
+    });
+
+    buildCalendar(currentDate); // initial render
+  </script> <!-- JavaScript ends -->
+</body> <!-- page ends -->
+</html>
